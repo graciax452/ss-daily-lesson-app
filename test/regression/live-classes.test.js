@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi, onTestFinished } from 'vitest';
 import { loadApp } from '../setup.js';
 
 // Live Classes space: a static page of two class cards (kids / adults) with a countdown that turns into
@@ -81,6 +81,10 @@ describe('Times shown in a chosen time zone (never trusts a browser that cannot 
   });
 
   it('the page has a "Times shown in" picker; choosing a zone re-renders the cards and is saved', async () => {
+    // pin the date: Vancouver's clocks change, so the Harare time is 8:45 PM in October but 9:45 PM in winter
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.UTC(2026, 9, 6));
+    onTestFinished(() => { vi.useRealTimers(); });
     visit('/shonaverse/space/liveclass/home');
     localStorage.removeItem('sv_live_tz');
     const { mountUI } = loadApp({ fixture: 'space-page', bodyAttrs: { 'data-route': 'space_feeds' } });
