@@ -2155,6 +2155,18 @@
     renderFeedDashboardContent(banner);
   }
 
+  // A brand-new sign-in can be refused for a moment ("JWT issued at future": Supabase's servers'
+  // clocks are a second apart), so one failed lookup is tried again once after a short pause.
+  let _progressRetryDelay = 1500;
+  function _setProgressRetryDelay(ms) { _progressRetryDelay = ms; }
+  async function loadCompletionsWithRetry(uid) {
+    const query = () => supabase.from('lesson_completions').select('lesson_id, completed_at').eq('user_id', uid);
+    const first = await query();
+    if (!first.error) return first;
+    await new Promise((r) => setTimeout(r, _progressRetryDelay));
+    return query();
+  }
+
   async function renderFeedDashboardContent(banner) {
     // Slow connection: show what this browser showed last time straight away, then refresh it.
     let cached = '';
@@ -2166,12 +2178,16 @@
       getCourse(),
       loadLessonsManifest(),
       // Signed out: nothing to look up (user_id is a uuid, so querying with null is an error)
-      uid ? supabase.from('lesson_completions').select('lesson_id, completed_at').eq('user_id', uid) : { data: [], error: null },
+      uid ? loadCompletionsWithRetry(uid) : { data: [], error: null },
     ]);
     const { data: completions, error } = completionsRes;
 
     if (error) {
-      banner.innerHTML = `<div style="text-align:center; padding:20px 0; color:var(--sv-red);">Could not load your progress: ${escHtml(error.message)}</div>`;
+      // Plain words for the learner; the technical reason stays in the console.
+      console.warn('[sv] progress did not load:', error.message);
+      banner.innerHTML = '<div style="text-align:center; padding:20px 0;">Your progress didn\'t load. '
+        + '<button type="button" class="sv-dash-retry">Try again</button></div>';
+      banner.querySelector('.sv-dash-retry').addEventListener('click', () => renderFeedDashboardContent(banner));
       return;
     }
 
@@ -2328,6 +2344,6 @@
   // Test-only hook: never runs in a browser (typeof module is undefined there).
   // Lets the test suite require() the real functions instead of duplicating them.
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { mazwiStatesFromDeck, applyMazwiStates, loadMazwiStates, _setCardStateFn, _setNavigate, celebrationNextStep, zuvaNumberForPage, lessonProgress, celebrateLessonCompletion, syncOwnCompletions, resolveLessonIdBySlug, ensureAuth, emailFromToken, completedZuvas, withDoneZuvas, withMemberToken, cleanLessonTitle, lessonEyebrow, mountLessonHeader, renderOnboardingHtml, renderMissionHtml, isOnboardingLesson, isLessonPublished, nextArrivalText, lessonProgress, pickAffirmation, AFFIRMATIONS, styleLessonContent, showCelebrationModal, escHtml, safeUrl, findZuvaForUrl, zuvaFromTitle, findLessonEntry, renderPhraseBankHtml, mountPhraseBank, _setLessonsManifest, flattenCourseLessons, getCourse, renderLatestMissionsHtml, getLessonId, getUserInfo, mountUI, mountPaywall, readPaywallPlans, planGroups, mountLiveClasses, zonedInstant, nextLiveSession, renderLiveCard, renderLiveRecordings, formatCountdown, LIVE_CLASSES_DEFAULT, isEnrolledIn, ENROLLED_ONLY_NAME, liveLocalLabel, liveZone, detectedZone, LIVE_ZONES, mountSidebar, mountSpaceTabs, getSpaceSlug, SPACE_TABS, scheduleMountUI, getLessonNumber, getCourseProgress, calculateStreak, getTotalLessonCount, getWeekCompletionMap, getMonthCompletionMap, getTotalCompletedCount, getCurrentLesson, filterCompletionsForCourse, FEED_DASHBOARD_LESSONS };
+    module.exports = { mazwiStatesFromDeck, _setProgressRetryDelay, applyMazwiStates, loadMazwiStates, _setCardStateFn, _setNavigate, celebrationNextStep, zuvaNumberForPage, lessonProgress, celebrateLessonCompletion, syncOwnCompletions, resolveLessonIdBySlug, ensureAuth, emailFromToken, completedZuvas, withDoneZuvas, withMemberToken, cleanLessonTitle, lessonEyebrow, mountLessonHeader, renderOnboardingHtml, renderMissionHtml, isOnboardingLesson, isLessonPublished, nextArrivalText, lessonProgress, pickAffirmation, AFFIRMATIONS, styleLessonContent, showCelebrationModal, escHtml, safeUrl, findZuvaForUrl, zuvaFromTitle, findLessonEntry, renderPhraseBankHtml, mountPhraseBank, _setLessonsManifest, flattenCourseLessons, getCourse, renderLatestMissionsHtml, getLessonId, getUserInfo, mountUI, mountPaywall, readPaywallPlans, planGroups, mountLiveClasses, zonedInstant, nextLiveSession, renderLiveCard, renderLiveRecordings, formatCountdown, LIVE_CLASSES_DEFAULT, isEnrolledIn, ENROLLED_ONLY_NAME, liveLocalLabel, liveZone, detectedZone, LIVE_ZONES, mountSidebar, mountSpaceTabs, getSpaceSlug, SPACE_TABS, scheduleMountUI, getLessonNumber, getCourseProgress, calculateStreak, getTotalLessonCount, getWeekCompletionMap, getMonthCompletionMap, getTotalCompletedCount, getCurrentLesson, filterCompletionsForCourse, FEED_DASHBOARD_LESSONS };
   }
 })();

@@ -64,7 +64,9 @@ function createSupabaseMock(overrides = {}) {
   return {
     auth: overrides.auth,
     from: (table) => {
-      const selectResult = selectResultByTable[table] || defaultSelectResult;
+      // A function gives a fresh result per query (e.g. fail first, then succeed on the retry).
+      const byTable = selectResultByTable[table];
+      const selectResult = (typeof byTable === 'function' ? byTable() : byTable) || defaultSelectResult;
       // Real Supabase query builders are thenable at every step, not just
       // after a final .order()/.single() - awaiting the chain at any point
       // (e.g. right after the last .eq()) must resolve, or a test can

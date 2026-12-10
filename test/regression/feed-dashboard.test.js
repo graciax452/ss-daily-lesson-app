@@ -118,6 +118,60 @@ describe('Feed page dashboard banner (mounts into the real portal shell, not a s
     expect(document.getElementById('sv-feed-dashboard').textContent).not.toContain('Could not load your progress');
   });
 
+  it('regression: "JWT issued at future" right after sign-in is retried, not shown (two Supabase servers\' clocks a second apart)', async () => {
+    let calls = 0;
+    const app = loadApp({
+      fixture: 'feed-page',
+      bodyAttrs: { 'data-route': 'all_feeds' },
+      supabaseOverrides: {
+        auth: { getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'a@b.c' } } } }) },
+        selectResultByTable: {
+          lesson_completions: () => (++calls === 1
+            ? { data: null, error: { message: 'JWT issued at future' } }
+            : { data: [], error: null }),
+        },
+      },
+    });
+    app._setProgressRetryDelay(0);
+    app.mountUI();
+    await new Promise((r) => setTimeout(r, 20));
+
+    const text = document.getElementById('sv-feed-dashboard').textContent;
+    expect(calls).toBe(2);
+    expect(text).not.toContain('Could not load');
+    expect(text).not.toContain('JWT');
+  });
+
+  it('regression: if progress still will not load, shows a plain message with a Try again button (no technical error text)', async () => {
+    let calls = 0;
+    const app = loadApp({
+      fixture: 'feed-page',
+      bodyAttrs: { 'data-route': 'all_feeds' },
+      supabaseOverrides: {
+        auth: { getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'a@b.c' } } } }) },
+        selectResultByTable: {
+          lesson_completions: () => (++calls <= 2
+            ? { data: null, error: { message: 'JWT issued at future' } }
+            : { data: [], error: null }),
+        },
+      },
+    });
+    app._setProgressRetryDelay(0);
+    app.mountUI();
+    await new Promise((r) => setTimeout(r, 20));
+
+    const banner = document.getElementById('sv-feed-dashboard');
+    expect(banner.textContent).toContain('Your progress didn\'t load');
+    expect(banner.textContent).not.toContain('JWT');
+    const retry = banner.querySelector('.sv-dash-retry');
+    expect(retry).not.toBeNull();
+
+    retry.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls).toBe(3);
+    expect(banner.textContent).not.toContain('didn\'t load');
+  });
+
   it('free first: signed out, Home offers "Start lesson 1 free" through a free account sign-up', async () => {
     const { mountUI } = loadApp({ fixture: 'feed-page', bodyAttrs: { 'data-route': 'all_feeds' } });
     document.body.insertAdjacentHTML('beforeend', '<a class="fcom_login_btn" href="https://speakshona.com/pinda"></a>');
