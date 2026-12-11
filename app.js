@@ -2245,11 +2245,13 @@
       `;
     } else if (currentLesson) {
       // The lesson's YouTube thumbnail (video id comes from mazwi's lessons.json), when we have one.
-      // maxres is sharp; not every video has one, so it falls back to hq.
+      // maxres is sharp; not every video has one, so it falls back to hq. A missing maxres (or a
+      // deleted video) usually still loads YouTube's 120x90 grey placeholder instead of failing,
+      // so onload checks the size too, not just onerror.
       const entry = findLessonEntry(_lessonsManifest || [], { href: currentLesson.url, title: currentLesson.title });
       const videoId = entry && /^[A-Za-z0-9_-]{11}$/.test(entry.video || '') ? entry.video : '';
       const thumb = videoId
-        ? `<img class="sv-dash-lesson-thumb" src="https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${videoId}/hqdefault.jpg'">`
+        ? `<img class="sv-dash-lesson-thumb" src="https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg" alt="" loading="lazy" onload="if(this.naturalWidth<=120&&this.src.indexOf('/maxresdefault.jpg')>-1){this.onerror=null;this.src='https://i.ytimg.com/vi/${videoId}/hqdefault.jpg'}" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${videoId}/hqdefault.jpg'">`
         : '';
       const zuvaNo = entry && entry.zuva > 0 ? entry.zuva : zuvaFromTitle(currentLesson.title);
       const lessonName = cleanLessonTitle(currentLesson.title) || currentLesson.title;

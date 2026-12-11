@@ -285,6 +285,25 @@ describe('Home: lesson card thumbnail (D1)', () => {
     expect(img.getAttribute('onerror')).toContain('hqdefault.jpg'); // hq if a video has no maxres
   });
 
+  it("swaps to hq when maxres loads YouTube's 120x90 placeholder (missing maxres / deleted video), keeps a real maxres", async () => {
+    mockCourse({ completed: ['10', '11'] });
+    const { mountUI, _setLessonsManifest } = loadApp({ fixture: 'feed-page', bodyAttrs: { 'data-route': 'all_feeds' } });
+    _setLessonsManifest([{ zuva: 2, title: 'Day 2', fc_url: 'https://speakshona.com/shonaverse/course/shona-lessons/lessons/day-2', video: 'wNPpqto7CYc' }]);
+    mountUI();
+    await settle();
+    const img = document.querySelector('#sv-feed-dashboard .sv-dash-lesson-thumb');
+    const fireLoad = width => {
+      Object.defineProperty(img, 'naturalWidth', { configurable: true, get: () => width });
+      new Function(img.getAttribute('onload')).call(img);
+    };
+    fireLoad(1280); // a real maxres stays
+    expect(img.getAttribute('src')).toBe('https://i.ytimg.com/vi/wNPpqto7CYc/maxresdefault.jpg');
+    fireLoad(120); // the grey placeholder swaps to hq
+    expect(img.getAttribute('src')).toBe('https://i.ytimg.com/vi/wNPpqto7CYc/hqdefault.jpg');
+    fireLoad(120); // hq itself is never swapped again (no loop)
+    expect(img.getAttribute('src')).toBe('https://i.ytimg.com/vi/wNPpqto7CYc/hqdefault.jpg');
+  });
+
   it('shows no thumbnail without a video id (and rejects a malformed one)', async () => {
     mockCourse({ completed: ['10', '11'] });
     const { mountUI, _setLessonsManifest } = loadApp({ fixture: 'feed-page', bodyAttrs: { 'data-route': 'all_feeds' } });
