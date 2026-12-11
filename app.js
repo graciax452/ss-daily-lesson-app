@@ -1053,6 +1053,9 @@
     mountSidebar();
     const route = document.body.getAttribute('data-route');
     if (route === 'view_lesson') {
+      // Words, missions and submissions belong to Daily Shona Lessons only. Other courses (camp and
+      // cohort replays) keep FluentCommunity's own page: "Level 1 Day 2" is not Zuva 2.
+      if (isOtherCoursePage()) { clearLessonUI(); return; }
       mountLockedLesson();
       mountLessonUI();
     } else if (route === 'all_feeds') {
@@ -1571,6 +1574,23 @@
         console.log('[SV sync] lesson', id, '->', res && res.status);
       } catch (e) { console.warn('[SV sync] lesson', id, 'failed:', e && e.message); }
     }
+  }
+
+  // True on a lesson page of any course other than Daily Shona Lessons (/course/<slug>/ in the address).
+  // No course in the address: not known, so the page is treated as Daily Shona Lessons, as before.
+  function isOtherCoursePage() {
+    const m = /\/course\/([^/?#]+)/i.exec(window.location.pathname || '');
+    return !!m && m[1].toLowerCase() !== COURSE_SLUG;
+  }
+
+  // Takes back everything mountLessonUI / mountLockedLesson added, for a page they don't belong to.
+  // FluentCommunity swaps lessons without a reload, so a Zuva page's add-ons can still be there.
+  function clearLessonUI() {
+    ['sv-lesson-header', 'sv-phrasebank', 'sv-lesson-mission', 'sv-submissions-feed-wrap', 'shonaverse-lesson-actions', 'sv-locker']
+      .forEach((id) => { const el = document.getElementById(id); if (el) el.remove(); });
+    document.querySelectorAll('.sv-has-header').forEach((el) => el.classList.remove('sv-has-header'));
+    document.querySelectorAll('.fcom_lesson_comments > *, .fcom_locked_container .fcom_locker > *')
+      .forEach((el) => { el.style.display = ''; });
   }
 
   function lessonSlugFromUrl() {
@@ -2346,6 +2366,6 @@
   // Test-only hook: never runs in a browser (typeof module is undefined there).
   // Lets the test suite require() the real functions instead of duplicating them.
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { mazwiStatesFromDeck, _setProgressRetryDelay, applyMazwiStates, loadMazwiStates, _setCardStateFn, _setNavigate, celebrationNextStep, zuvaNumberForPage, lessonProgress, celebrateLessonCompletion, syncOwnCompletions, resolveLessonIdBySlug, ensureAuth, emailFromToken, completedZuvas, withDoneZuvas, withMemberToken, cleanLessonTitle, lessonEyebrow, mountLessonHeader, renderOnboardingHtml, renderMissionHtml, isOnboardingLesson, isLessonPublished, nextArrivalText, lessonProgress, pickAffirmation, AFFIRMATIONS, styleLessonContent, showCelebrationModal, escHtml, safeUrl, findZuvaForUrl, zuvaFromTitle, findLessonEntry, renderPhraseBankHtml, mountPhraseBank, _setLessonsManifest, flattenCourseLessons, getCourse, renderLatestMissionsHtml, getLessonId, getUserInfo, mountUI, mountPaywall, readPaywallPlans, planGroups, mountLiveClasses, zonedInstant, nextLiveSession, renderLiveCard, renderLiveRecordings, formatCountdown, LIVE_CLASSES_DEFAULT, isEnrolledIn, ENROLLED_ONLY_NAME, liveLocalLabel, liveZone, detectedZone, LIVE_ZONES, mountSidebar, mountSpaceTabs, getSpaceSlug, SPACE_TABS, scheduleMountUI, getLessonNumber, getCourseProgress, calculateStreak, getTotalLessonCount, getWeekCompletionMap, getMonthCompletionMap, getTotalCompletedCount, getCurrentLesson, filterCompletionsForCourse, FEED_DASHBOARD_LESSONS };
+    module.exports = { isOtherCoursePage, mazwiStatesFromDeck, _setProgressRetryDelay, applyMazwiStates, loadMazwiStates, _setCardStateFn, _setNavigate, celebrationNextStep, zuvaNumberForPage, lessonProgress, celebrateLessonCompletion, syncOwnCompletions, resolveLessonIdBySlug, ensureAuth, emailFromToken, completedZuvas, withDoneZuvas, withMemberToken, cleanLessonTitle, lessonEyebrow, mountLessonHeader, renderOnboardingHtml, renderMissionHtml, isOnboardingLesson, isLessonPublished, nextArrivalText, lessonProgress, pickAffirmation, AFFIRMATIONS, styleLessonContent, showCelebrationModal, escHtml, safeUrl, findZuvaForUrl, zuvaFromTitle, findLessonEntry, renderPhraseBankHtml, mountPhraseBank, _setLessonsManifest, flattenCourseLessons, getCourse, renderLatestMissionsHtml, getLessonId, getUserInfo, mountUI, mountPaywall, readPaywallPlans, planGroups, mountLiveClasses, zonedInstant, nextLiveSession, renderLiveCard, renderLiveRecordings, formatCountdown, LIVE_CLASSES_DEFAULT, isEnrolledIn, ENROLLED_ONLY_NAME, liveLocalLabel, liveZone, detectedZone, LIVE_ZONES, mountSidebar, mountSpaceTabs, getSpaceSlug, SPACE_TABS, scheduleMountUI, getLessonNumber, getCourseProgress, calculateStreak, getTotalLessonCount, getWeekCompletionMap, getMonthCompletionMap, getTotalCompletedCount, getCurrentLesson, filterCompletionsForCourse, FEED_DASHBOARD_LESSONS };
   }
 })();
