@@ -16,9 +16,11 @@ describe('Live class schedule maths (Vancouver time, daylight saving aware)', ()
     expect(zonedInstant('2026-10-09', '12:45', 'America/Vancouver')).toBe(Date.UTC(2026, 9, 9, 19, 45));
   });
 
-  it('after the clocks go back (Nov 1) the same wall-clock time is an hour later in UTC (PST = UTC-8)', () => {
+  // New York, not Vancouver: BC stays on daylight time all year from 2026, so its clocks no longer go back
+  it('where the clocks go back (New York, Nov 1) the same wall-clock time is an hour later in UTC', () => {
     const { zonedInstant } = loadApp();
-    expect(zonedInstant('2026-11-06', '11:45', 'America/Vancouver')).toBe(Date.UTC(2026, 10, 6, 19, 45));
+    expect(zonedInstant('2026-10-09', '11:45', 'America/New_York')).toBe(Date.UTC(2026, 9, 9, 15, 45));
+    expect(zonedInstant('2026-11-06', '11:45', 'America/New_York')).toBe(Date.UTC(2026, 10, 6, 16, 45));
   });
 
   it('the next session is the first Friday class that has not finished yet', () => {
