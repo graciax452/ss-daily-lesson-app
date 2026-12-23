@@ -131,7 +131,7 @@
   // Zuva number of a lesson page: the number in its address (day-3) or title (Zuva 3 — ...), never
   // FluentCommunity's own "Lesson X of Y", which counts onboarding and so runs a day ahead.
   function zuvaNumberForPage(slug, title) {
-    const m = /^(?:day|zuva)-(d+)$/i.exec(String(slug || ''));
+    const m = /^(?:day|zuva)-(\d+)$/i.exec(String(slug || ''));
     if (m) return parseInt(m[1], 10);
     return zuvaFromTitle(title);
   }

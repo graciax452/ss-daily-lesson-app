@@ -71,5 +71,8 @@ describe('E: progress and Zuva number', () => {
     expect(zuvaNumberForPage('day-2', 'Zuva 2 — Hesi, Mhoro')).toBe(2);
     expect(zuvaNumberForPage('', 'Zuva 3 — Five Clean Vowels')).toBe(3);
     expect(zuvaNumberForPage('some-slug', 'No number here')).toBeNull();
+    // B046: the address alone must give the number when the title has none
+    expect(zuvaNumberForPage('zuva-9', 'No number here')).toBe(9);
+    expect(zuvaNumberForPage('day-12', 'Hesi, Mhoro')).toBe(12);
   });
 });
