@@ -345,17 +345,21 @@
     titleWrap.classList.add('sv-has-header');
   }
 
+  // Public pages for the weekly live classes (used on Zuva 0 and in the sidebar)
+  const LIVE_ADULTS_URL = 'https://speakshona.com/live-shona-classes-adults/';
+  const LIVE_KIDS_URL = 'https://speakshona.com/live-shona-classes-kids/';
+
   // Zuva 0 (onboarding) is one fixed page, so its text lives here rather than in Table A.
   // Edit copy here; the FluentCommunity lesson only needs the video.
   function renderOnboardingHtml() {
     return `
       <div class="sv-ob-title">Mauya! Welcome to Shonaverse</div>
       <p>The best way to learn Shona? Move to Zimbabwe and hear it every day. The next best thing? A short lesson from me, every day, wherever you are. That's what this is: 10–15 minutes a day, with words that keep coming back until they stick. Mistakes are welcome; they mean it's working.</p>
-      <p class="sv-ob-muted">Want to practise live too? Join the Friday live classes (included with Shonaverse + Live Classes).</p>
+      <p class="sv-ob-muted">Want to speak sooner? Add a weekly live class: <a href="${LIVE_ADULTS_URL}" target="_blank" rel="noopener noreferrer">for adults</a> or <a href="${LIVE_KIDS_URL}" target="_blank" rel="noopener noreferrer">for kids</a>.</p>
 
       <div class="sv-pb-label sv-ob-section">How every Zuva works</div>
       <ol class="sv-ob-steps">
-        <li><strong>Watch the lesson</strong> (5–7 mins). When Korikori pops up saying <em>Taurai!</em>, answer out loud!</li>
+        <li><strong>Watch the lesson</strong> (about 10–15 mins). When Korikori pops up saying <em>Taurai!</em>, answer out loud!</li>
         <li><strong>Check Mazwi anhasi</strong> <em class="sv-gloss">(today's words)</em>. Today's words, a 💡 pattern, and words from previous lessons.</li>
         <li><strong>Write it in your notebook.</strong> Say each line out loud as you write. (No PDFs here, just you and a pen.)</li>
         <li><strong>Post your Basa ranhasi</strong> <em class="sv-gloss">(today's mission)</em>. Tap <strong>Submit Mission</strong> under the lesson and add a photo of your page (or a voice note). Cheer on a classmate while you're there!</li>
@@ -1118,7 +1122,12 @@
     return String((a && a.portal_url) || 'https://speakshona.com/shonaverse').replace(/\/+$/, '');
   }
 
-  const LIVE_BUY_URL = 'https://speakshona.com/item/daily-lessons-zuva-nezuva/'; // product page: pick Daily Lessons + Live
+  const SIDE_LIVE_LINKS = [
+    { id: 'sv-side-live-adults', label: 'Live classes for adults', href: LIVE_ADULTS_URL },
+    { id: 'sv-side-live-kids', label: 'Live classes for kids', href: LIVE_KIDS_URL },
+  ];
+  // Orange button look. !important because #sv-side-links a (style.css) makes every link a small square icon.
+  const SIDE_LIVE_STYLE = 'width:auto !important;height:34px;padding:0 14px;border-radius:999px !important;background:var(--sv-orange) !important;color:#ffffff !important;font-weight:700;font-size:0.85rem;text-decoration:none;display:inline-flex;align-items:center;';
 
   const SIDE_ICON_HOME = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10v9.5h13V10"></path></svg>';
   const SIDE_ICON_COMMUNITY = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"></path></svg>';
@@ -1235,18 +1244,21 @@
 
     // The Live Classes space is secret: people without the Live tag never see it, so offer it to them
     links = document.getElementById('sv-side-links');
-    let buy = document.getElementById('sv-side-live-buy');
-    if (!liveA && links && !buy) {
-      buy = document.createElement('a');
-      buy.id = 'sv-side-live-buy';
-      buy.href = LIVE_BUY_URL;
-      buy.target = '_blank';
-      buy.rel = 'noopener noreferrer';
-      buy.textContent = 'Get live classes';
-      links.appendChild(buy);
-    } else if (liveA && buy) {
-      buy.remove();
-    }
+    SIDE_LIVE_LINKS.forEach((item) => {
+      let a = document.getElementById(item.id);
+      if (!liveA && links && !a) {
+        a = document.createElement('a');
+        a.id = item.id;
+        a.href = item.href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = item.label;
+        a.style.cssText = SIDE_LIVE_STYLE;
+        links.appendChild(a);
+      } else if (liveA && a) {
+        a.remove();
+      }
+    });
   }
 
   // ── Live Classes page: two class cards (kids / adults) with a countdown that turns into a Join

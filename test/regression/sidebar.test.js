@@ -70,21 +70,34 @@ describe('Left sidebar', () => {
     expect(labels().slice(0, 2)).toEqual(['Home', 'Community']);
   });
 
-  it('offers "Get live classes" to people who do not have Live (the secret space is missing from their sidebar), and not to those who do', () => {
-    // without Live: no Live Classes item
-    let app = loadApp({ fixture: 'sidebar', bodyAttrs: { 'data-route': 'all_feeds' } });
+  it('offers live classes for adults and for kids to people who do not have Live (the secret space is missing from their sidebar), once each', () => {
+    const app = loadApp({ fixture: 'sidebar', bodyAttrs: { 'data-route': 'all_feeds' } });
     document.querySelector('a.fcom_space_liveclass').closest('li').remove();
+    app.mountUI(); app.mountUI();
+    const offers = Array.from(document.querySelectorAll('#sv-side-links a')).filter((a) => /live classes/i.test(a.textContent));
+    expect(offers.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Live classes for adults', 'https://speakshona.com/live-shona-classes-adults/'],
+      ['Live classes for kids', 'https://speakshona.com/live-shona-classes-kids/'],
+    ]);
+    offers.forEach((a) => {
+      expect(a.getAttribute('target')).toBe('_blank');
+      expect(a.getAttribute('rel')).toBe('noopener noreferrer');
+    });
+  });
+
+  it('never offers live classes to people who have Live, and removes both links once Live appears', () => {
+    const app = loadApp({ fixture: 'sidebar', bodyAttrs: { 'data-route': 'all_feeds' } });
+    const offers = () => document.querySelectorAll('#sv-side-live-adults, #sv-side-live-kids').length;
     app.mountUI();
-    const buy = document.getElementById('sv-side-live-buy');
-    expect(buy).not.toBeNull();
-    expect(buy.getAttribute('href')).toBe('https://speakshona.com/item/daily-lessons-zuva-nezuva/');
-    expect(buy.parentElement.id).toBe('sv-side-links');
+    expect(offers()).toBe(0);
+    const li = document.querySelector('a.fcom_space_liveclass').closest('li');
+    const list = li.parentNode;
+    li.remove();
     app.mountUI();
-    expect(document.querySelectorAll('#sv-side-live-buy').length).toBe(1);
-    // with Live: no buy button
-    app = loadApp({ fixture: 'sidebar', bodyAttrs: { 'data-route': 'all_feeds' } });
+    expect(offers()).toBe(2);
+    list.appendChild(li);
     app.mountUI();
-    expect(document.getElementById('sv-side-live-buy')).toBeNull();
+    expect(offers()).toBe(0);
   });
 
   it('shows the Replays course to someone enrolled in it, once FluentCommunity says so', async () => {

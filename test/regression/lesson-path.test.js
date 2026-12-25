@@ -146,6 +146,21 @@ describe('phrase bank', () => {
     expect(renderMissionHtml({ zuva: 1, mission: '' })).toBe('');
   });
 
+  it('Zuva 0 links to the adults and kids live classes, and gives the real lesson length', () => {
+    const { renderOnboardingHtml } = loadApp();
+    const div = document.createElement('div');
+    div.innerHTML = renderOnboardingHtml();
+    const p = div.querySelector('.sv-ob-muted');
+    expect(p.textContent).toBe('Want to speak sooner? Add a weekly live class: for adults or for kids.');
+    expect(Array.from(p.querySelectorAll('a')).map((a) => [a.textContent, a.getAttribute('href'), a.target, a.rel])).toEqual([
+      ['for adults', 'https://speakshona.com/live-shona-classes-adults/', '_blank', 'noopener noreferrer'],
+      ['for kids', 'https://speakshona.com/live-shona-classes-kids/', '_blank', 'noopener noreferrer'],
+    ]);
+    expect(div.textContent).toContain('(about 10–15 mins)');
+    expect(div.textContent).toContain('10–15 minutes a day');
+    expect(div.textContent).not.toContain('5–7 mins');
+  });
+
   it('builds the Zuva 0 onboarding page (steps + first mission), once', () => {
     const { mountPhraseBank, _setLessonsManifest } = loadApp({ fixture: 'full-lesson-page' });
     _setLessonsManifest(MANIFEST);
