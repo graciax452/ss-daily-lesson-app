@@ -135,6 +135,51 @@ describe('Left sidebar', () => {
     delete globalThis.fetch; delete window.fluentComAdmin;
   });
 
+  // Adult Replays (slug replays-jumpstart) does not start with "Replays", so it is matched by its slug.
+  describe('Adult Replays (replays-jumpstart)', () => {
+    const SLUG = 'replays-jumpstart';
+    const auth = (perms) => ({ id: 1, display_name: 'Test', community_roles: [], spaces: { rules: { permissions: perms } } });
+    const visitAs = async ({ user, enrolled }) => {
+      const asked = [];
+      if (user) window.fluentComAdmin = { auth: user, rest: { url: 'https://speakshona.com/wp-json/fluent-community/v2', nonce: 'n' } };
+      globalThis.fetch = async (url) => { asked.push(String(url)); return { ok: true, json: async () => ({ track: { isEnrolled: enrolled }, sections: [] }) }; };
+      const { mountUI } = loadApp({ fixture: 'sidebar', bodyAttrs: { 'data-route': 'all_feeds' } });
+      const li = document.querySelector('a.fcom_space_replays').closest('li');
+      const a = li.querySelector('a');
+      a.setAttribute('href', 'https://speakshona.com/shonaverse/course/' + SLUG + '/lessons');
+      a.setAttribute('data-fcom-hint', 'Adult Replays');
+      a.querySelector('.community_name').textContent = 'Adult Replays';
+      mountUI();
+      const atFirst = labels().includes('Adult Replays');
+      await new Promise((r) => setTimeout(r, 300));
+      mountUI();
+      return { atFirst, after: labels().includes('Adult Replays'), asked: asked.filter((u) => u.includes('/courses/' + SLUG + '/by-slug')) };
+    };
+    afterEach(() => { delete globalThis.fetch; });
+
+    it('a signed-out visitor never sees it', async () => {
+      const r = await visitAs({ user: null, enrolled: false });
+      expect([r.atFirst, r.after]).toEqual([false, false]);
+    });
+
+    it('a free member who is not enrolled never sees it', async () => {
+      const r = await visitAs({ user: auth({ is_member: true }), enrolled: false });
+      expect(r.asked.length).toBe(1);
+      expect([r.atFirst, r.after]).toEqual([false, false]);
+    });
+
+    it('an enrolled member sees it once FluentCommunity confirms', async () => {
+      const r = await visitAs({ user: auth({ is_member: true }), enrolled: true });
+      expect(r.asked.length).toBe(1);
+      expect([r.atFirst, r.after]).toEqual([false, true]);
+    });
+
+    it('an admin sees it straight away, enrolled or not', async () => {
+      const r = await visitAs({ user: auth({ is_member: true, community_admin: true }), enrolled: false });
+      expect([r.atFirst, r.after]).toEqual([true, true]);
+    });
+  });
+
   it('keeps Replays hidden when not enrolled, when the lookup fails, or when logged out', async () => {
     const { isEnrolledIn } = loadApp();
     window.fluentComAdmin = { rest: { url: 'https://x/v2' } };

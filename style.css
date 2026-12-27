@@ -492,10 +492,8 @@ body.sv-toc-open .sv-toc-backdrop {
 .sv-plans-switch button.sv-plans-on { background: var(--sv-orange); color: #ffffff; }
 .sv-plans-save { margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #ffffff; color: var(--sv-orange); font-size: 0.72rem; }
 .sv-plans-switch button:not(.sv-plans-on) .sv-plans-save { background: var(--sv-orange); color: #ffffff; }
-.sv-plans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: left; }
-@media (max-width: 640px) { .sv-plans-grid { grid-template-columns: 1fr; } }
+.sv-plans-grid { max-width: 400px; margin: 0 auto; text-align: left; }
 .sv-plan { background: #ffffff; border: 1.5px solid var(--sv-border); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; }
-.sv-plan-live { border-color: var(--sv-orange); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07); }
 .sv-plan-name { font-weight: 800; font-size: 1.1rem; color: var(--sv-text-main); }
 .sv-plan-price { font-size: 2.2rem; font-weight: 800; color: var(--sv-text-main); margin-top: 8px; line-height: 1.1; }
 .sv-plan-price span { font-size: 0.95rem; font-weight: 600; color: var(--sv-text-muted); }

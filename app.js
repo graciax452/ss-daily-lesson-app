@@ -1152,6 +1152,7 @@
   // Courses that only the people enrolled in them (and admins) should see in the sidebar — the camp and
   // cohort replays hold other families' recordings. Add a slug (the /course/<slug>/ part) to hide more.
   const ENROLLED_ONLY_NAME = /^replays/i; // every course whose name starts with "Replays"
+  const ENROLLED_ONLY_SLUGS = ['replays-jumpstart']; // Adult Replays
   const _enrolledState = {};   // slug -> true | false once known
   const _enrolledAsked = {};   // slug -> true once the check has started
 
@@ -1200,8 +1201,9 @@
       const name = a.getAttribute('data-fcom-hint') || (a.textContent || '').trim();
       const m = /\/course\/([^/?#]+)/.exec(a.getAttribute('href') || '');
       const li = a.closest('li');
-      if (!li || !m || !ENROLLED_ONLY_NAME.test(name)) return;
+      if (!li || !m) return;
       const slug = m[1];
+      if (!ENROLLED_ONLY_NAME.test(name) && !ENROLLED_ONLY_SLUGS.includes(slug)) return;
       const show = _enrolledState[slug] === true || getUserInfo().isAdmin;
       li.classList.toggle('sv-side-hidden', !show);
       if (!show && !_enrolledAsked[slug]) {
@@ -1484,11 +1486,10 @@
   }
 
   // ── Daily Lessons sales page (the lock screen shown to visitors who do not have the course) ──
-  // FluentCommunity prints four equal plan cards. We hide them (never remove) and show two plans —
-  // Daily Lessons and Daily Lessons + Live — with a Monthly / Yearly switch, built from the real
-  // prices and checkout links in those native cards, so nothing is hard-coded here.
-  const PLAN_BULLETS_BASE = ['Self-led online course: a short new lesson every day', 'Every lesson word in the mazwi flashcard app', 'Missions and the community'];
-  const PLAN_BULLETS_LIVE = ['Everything in Daily Lessons', 'Live online class every Friday — kids and adults', 'Recordings of every class'];
+  // FluentCommunity prints one card per product. We hide them (never remove) and show one plan, Daily
+  // Lessons, with a Monthly / Yearly switch, built from the real prices and checkout links in those
+  // native cards, so nothing is hard-coded here. A product with "live" in its name is ignored.
+  const PLAN_BULLETS_BASE = ['Self-paced daily Zuva lessons', 'Every lesson word in the mazwi flashcard app', 'Missions and the community', 'Recordings of the adult live classes'];
 
   function readPaywallPlans(root) {
     const out = [];
@@ -1508,10 +1509,9 @@
   }
 
   function planGroups(plans) {
-    const pick = (live, yearly) => plans.find((p) => p.live === live && p.yearly === yearly) || null;
+    const pick = (yearly) => plans.find((p) => !p.live && p.yearly === yearly) || null;
     return [
-      { id: 'base', name: 'Daily Lessons', cta: 'Join Daily Lessons', bullets: PLAN_BULLETS_BASE, month: pick(false, false), year: pick(false, true) },
-      { id: 'live', name: 'Daily Lessons + Live Classes', cta: 'Join Daily Lessons + Live Classes', bullets: PLAN_BULLETS_LIVE, month: pick(true, false), year: pick(true, true) },
+      { id: 'base', name: 'Daily Lessons', cta: 'Join Daily Lessons', bullets: PLAN_BULLETS_BASE, month: pick(false), year: pick(true) },
     ].filter((g) => g.month || g.year);
   }
 
@@ -1526,7 +1526,7 @@
       const symbol = ((/^[^\d.,\s]+/.exec(p.priceText)) || [''])[0];
       const price = p.priceText.replace(/\.00$/, '');
       const perMonth = yearly ? '<div class="sv-plan-sub">≈ ' + escHtml(symbol + (p.amount / 12).toFixed(2)) + ' a month</div>' : '<div class="sv-plan-sub">billed monthly</div>';
-      return '<div class="sv-plan' + (g.id === 'live' ? ' sv-plan-live' : '') + '" data-plan="' + g.id + '">'
+      return '<div class="sv-plan" data-plan="' + g.id + '">'
         + '<div class="sv-plan-name">' + escHtml(g.name) + '</div>'
         + '<div class="sv-plan-price">' + escHtml(price) + '<span> / ' + (yearly ? 'year' : 'month') + '</span></div>' + perMonth
         + '<ul class="sv-plan-list">' + g.bullets.map((b) => '<li>' + escHtml(b) + '</li>').join('') + '</ul>'

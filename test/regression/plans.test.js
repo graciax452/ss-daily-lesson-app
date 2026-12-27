@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { loadApp } from '../setup.js';
 
 // The lock screen visitors see on the Daily Shona Lessons course (real markup captured from the live
-// portal, see test/fixtures/paywall-page.html). Four native plan cards become two plans with a
-// Monthly / Yearly switch, built from the native cards' real prices and checkout links.
+// portal, see test/fixtures/paywall-page.html). The native cards become one Daily Lessons plan with a
+// Monthly / Yearly switch, built from their real prices and checkout links. The fixture still has the two
+// "+ Weekly Live Lessons" cards: those products were deleted, so they must never show.
 
 const mount = () => {
   const app = loadApp({ fixture: 'paywall-page', bodyAttrs: { 'data-route': 'view_course' } });
@@ -13,36 +14,53 @@ const mount = () => {
 const card = (id) => document.querySelector('#sv-plans .sv-plan[data-plan="' + id + '"]');
 
 describe('Daily Lessons sales page', () => {
-  it('shows two plans, Daily Lessons and Daily Lessons + Live — never the long FluentCart product names', () => {
+  const planNames = () => Array.from(document.querySelectorAll('#sv-plans .sv-plan-name')).map((n) => n.textContent);
+
+  it('shows one plan, Daily Lessons — never a Live plan, even if a live product card is on the page', () => {
     mount();
-    const names = Array.from(document.querySelectorAll('#sv-plans .sv-plan-name')).map((n) => n.textContent);
-    expect(names).toEqual(['Daily Lessons', 'Daily Lessons + Live Classes']);
-    expect(document.getElementById('sv-plans').textContent).not.toContain('Weekly Live Lessons');
+    expect(planNames()).toEqual(['Daily Lessons']);
+    expect(document.getElementById('sv-plans').textContent).not.toMatch(/live classes for|Weekly Live Lessons|\+ Live/i);
   });
 
-  it('opens on Yearly with the real prices and the real annual checkout links', () => {
+  it('works the same with only the monthly and yearly products on the page (the live site today)', () => {
+    const app = loadApp({ fixture: 'paywall-page', bodyAttrs: { 'data-route': 'view_course' } });
+    document.querySelectorAll('.fcom_paywall').forEach((c) => { if (/live/i.test(c.textContent)) c.remove(); });
+    expect(document.querySelectorAll('.fcom_paywall').length).toBe(2);
+    app.mountUI();
+    expect(planNames()).toEqual(['Daily Lessons']);
+    expect(card('base').querySelector('.sv-plan-price').textContent).toContain('$199');
+    document.querySelector('#sv-plans [data-period="month"]').click();
+    expect(card('base').querySelector('.sv-plan-price').textContent).toContain('$22');
+  });
+
+  it('lists what Daily Lessons includes', () => {
+    mount();
+    expect(Array.from(card('base').querySelectorAll('.sv-plan-list li')).map((li) => li.textContent)).toEqual([
+      'Self-paced daily Zuva lessons',
+      'Every lesson word in the mazwi flashcard app',
+      'Missions and the community',
+      'Recordings of the adult live classes',
+    ]);
+  });
+
+  it('opens on Yearly with the real price and the real annual checkout link', () => {
     mount();
     expect(card('base').querySelector('.sv-plan-price').textContent).toContain('$199');
-    expect(card('live').querySelector('.sv-plan-price').textContent).toContain('$690');
     expect(card('base').querySelector('.sv-plan-btn').getAttribute('href')).toContain('item_id=13');
-    expect(card('live').querySelector('.sv-plan-btn').getAttribute('href')).toContain('item_id=15');
     expect(card('base').querySelector('.sv-plan-sub').textContent).toContain('16.58');
   });
 
-  it('switching to Monthly shows $22 / $69 and the monthly checkout links', () => {
+  it('switching to Monthly shows $22 and the monthly checkout link', () => {
     mount();
     document.querySelector('#sv-plans [data-period="month"]').click();
     expect(card('base').querySelector('.sv-plan-price').textContent).toContain('$22');
-    expect(card('live').querySelector('.sv-plan-price').textContent).toContain('$69');
     expect(card('base').querySelector('.sv-plan-btn').getAttribute('href')).toContain('item_id=12');
-    expect(card('live').querySelector('.sv-plan-btn').getAttribute('href')).toContain('item_id=14');
     expect(document.querySelector('#sv-plans [data-period="month"]').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('the buttons say exactly which plan you are joining (not "with Live")', () => {
+  it('the button says exactly which plan you are joining', () => {
     mount();
     expect(card('base').querySelector('.sv-plan-btn').textContent).toBe('Join Daily Lessons');
-    expect(card('live').querySelector('.sv-plan-btn').textContent).toBe('Join Daily Lessons + Live Classes');
     expect(document.querySelector('#sv-plans .sv-plans-bill').textContent).toBe('Choose how you pay');
   });
 
