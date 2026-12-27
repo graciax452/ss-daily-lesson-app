@@ -1261,20 +1261,23 @@
     });
   }
 
-  // ── Live Classes page: two class cards (kids / adults) with a countdown that turns into a Join
-  // button, plus recordings buttons. Times are fixed in the teacher's time zone (Vancouver, so they
-  // follow daylight saving) and shown in a time zone the learner can pick. The schedule below is only a
-  // fallback: the live_classes table (members-only, Supabase row-level security) holds the Meet links and
-  // recordings links, so they are never written into this public file.
+  // ── Live Classes page: the adults' class card with a countdown that turns into a Join button, plus
+  // a recordings button. Only adult class buyers can open this space, so the kids' class is not here.
+  // Class times are fixed at UTC-7 (Vancouver, which no longer changes its clocks) and shown in a time
+  // zone the learner can pick. The schedule below is only a fallback: the live_classes table (members-only,
+  // Supabase row-level security) overrides it and holds the Meet link, which is never written into this
+  // public file.
   const LIVE_JOIN_LEAD_MS = 10 * 60 * 1000; // Join opens 10 minutes before the start
   const LIVE_TZ_KEY = 'sv_live_tz';
   const LIVE_FALLBACK_TZ = 'America/Vancouver';
   const LIVE_CLASSES_DEFAULT = [
-    { id: 'kids', icon: '🌈', title: 'Kids class', blurb: 'Ages 7+', dow: 5, start: '11:45', end: '12:30', tz: 'America/Vancouver', first: '2026-10-09', meet_url: '', recordings_url: '' },
-    { id: 'adults', icon: '🌍', title: 'Adults class', blurb: 'Every level welcome', dow: 5, start: '12:45', end: '13:30', tz: 'America/Vancouver', first: '2026-10-09', meet_url: '', recordings_url: '' },
+    // tz 'Etc/GMT+7' means UTC-7 (the sign is reversed in these names). Not 'America/Vancouver': older
+    // devices still move it to UTC-8 in winter, which would open the Join button an hour late.
+    { id: 'adults', icon: '🌍', title: 'Adults class', blurb: 'Every level welcome', dow: 5, start: '12:45', end: '13:30', tz: 'Etc/GMT+7', first: '2027-01-22', last: '2027-03-19', meet_url: '', recordings_url: 'https://speakshona.com/shonaverse/course/replays-jumpstart/lessons' },
   ];
   const LIVE_ZONES = [
-    ['America/Vancouver', 'Pacific — Vancouver, Los Angeles'],
+    ['America/Vancouver', 'Vancouver'],
+    ['America/Los_Angeles', 'US Pacific — Los Angeles'],
     ['America/Denver', 'Mountain — Calgary, Denver'],
     ['America/Chicago', 'Central — Chicago, Winnipeg'],
     ['America/New_York', 'Eastern — Toronto, New York'],
@@ -1328,11 +1331,13 @@
     return t;
   }
 
-  // The next session of a class that has not finished yet: { start, end } in ms, or null
+  // The next session of a class that has not finished yet: { start, end } in ms, or null once the
+  // last class (cls.last, optional) is over
   function nextLiveSession(cls, now) {
     const day = new Date(Math.max(now - 86400000, Date.parse(cls.first + 'T00:00:00Z')));
     for (let i = 0; i < 400; i++) {
       const key = day.toISOString().slice(0, 10);
+      if (cls.last && key > cls.last) return null;
       if (day.getUTCDay() === cls.dow && key >= cls.first) {
         const start = zonedInstant(key, cls.start, cls.tz);
         const end = zonedInstant(key, cls.end, cls.tz);
@@ -1349,12 +1354,14 @@
     return (d ? d + 'd ' : '') + (d || h ? h + 'h ' : '') + m + 'm';
   }
 
-  // "Every Friday · 11:45 AM – 12:30 PM PDT" in the chosen time zone (weekday included: in
+  // "Every Friday · 12:45 PM – 1:30 PM PDT" in the chosen time zone (weekday included: in
   // Australia the Friday class is on Saturday morning)
   function liveLocalLabel(s, zone) {
-    const tz = validZone(zone) ? zone : LIVE_FALLBACK_TZ;
+    const picked = validZone(zone) ? zone : LIVE_FALLBACK_TZ;
+    const isVancouver = picked === 'America/Vancouver';
+    const tz = isVancouver ? 'Etc/GMT+7' : picked; // older devices would show Vancouver an hour early in winter
     const t = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz });
-    const name = (new Intl.DateTimeFormat('en-US', { timeZoneName: 'short', timeZone: tz }).formatToParts(new Date(s.start)).find((x) => x.type === 'timeZoneName') || {}).value || '';
+    const name = isVancouver ? 'PDT' : (new Intl.DateTimeFormat('en-US', { timeZoneName: 'short', timeZone: tz }).formatToParts(new Date(s.start)).find((x) => x.type === 'timeZoneName') || {}).value || '';
     const weekday = new Date(s.start).toLocaleDateString('en-US', { weekday: 'long', timeZone: tz });
     return 'Every ' + weekday + ' · ' + t(s.start) + ' – ' + t(s.end) + (name ? ' ' + name : '');
   }
@@ -1383,11 +1390,10 @@
     const btn = (cls, label) => safeUrl(cls && cls.recordings_url)
       ? '<a class="sv-live-rec-btn" href="' + safeUrl(cls.recordings_url) + '">' + label + '</a>'
       : '<span class="sv-live-rec-btn sv-live-btn-off">' + label + ' · coming soon</span>';
-    const kids = rows.find((r) => r.id === 'kids');
     const adults = rows.find((r) => r.id === 'adults');
     return '<div class="sv-live-rec"><div><div class="sv-live-rec-title">Recordings</div>'
       + '<div class="sv-live-blurb">Watch any class you missed, as often as you like.</div></div>'
-      + '<div class="sv-live-rec-btns">' + btn(kids, 'Kids recordings') + btn(adults, 'Adults recordings') + '</div></div>';
+      + '<div class="sv-live-rec-btns">' + btn(adults, 'Adults recordings') + '</div></div>';
   }
 
   // The "Times shown in" picker is built once and left alone, so the 30-second refresh of the cards
@@ -1407,7 +1413,7 @@
     const now = Date.now();
     const zone = liveZone();
     body.innerHTML = '<div class="sv-live-intro"><div class="sv-live-intro-title">Live with Tsitsi, every Friday</div>'
-      + '<div class="sv-live-blurb">Speak, listen and practise Shona together. Pick your class below.</div></div>'
+      + '<div class="sv-live-blurb">Speak, listen and practise Shona together.</div></div>'
       + '<div class="sv-live-grid">' + rows.map((r) => renderLiveCard(r, now, zone)).join('') + '</div>'
       + '<div class="sv-live-tips"><div class="sv-live-tips-title">Before you join</div><ul>'
       + '<li>The Join button opens 10 minutes before the class</li>'
@@ -1433,8 +1439,9 @@
             end: row.end_time || base.end,
             tz: row.tz || base.tz,
             first: row.first_date || base.first,
+            last: row.last_date || base.last,
             meet_url: row.meet_url || '',
-            recordings_url: row.recordings_url || '',
+            recordings_url: row.recordings_url || base.recordings_url,
           });
         });
       }

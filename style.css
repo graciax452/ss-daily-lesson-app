@@ -452,14 +452,12 @@ body.sv-toc-open .sv-toc-backdrop {
 .sv-side-hidden { display: none !important; }
 #fcom_sidebar_wrap .fcom_communities_menu + .fcom_communities_menu { margin-top: 10px; }
 #sv-side-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; }
-#sv-side-live-buy { width: auto !important; height: 34px; padding: 0 14px; border-radius: 999px !important; background: var(--sv-orange) !important; color: #ffffff !important; font-weight: 700; font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; }
 #sv-side-links a { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--sv-cream); }
 #sv-side-links img { width: 20px; height: 20px; object-fit: contain; }
 
 /* ── Live Classes page ── */
 #sv-live { max-width: 860px; margin: 24px auto; padding: 0 16px; }
-.sv-live-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-@media (max-width: 640px) { .sv-live-grid { grid-template-columns: 1fr; } }
+.sv-live-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .sv-live-card { background: #ffffff; border: 1.5px solid var(--sv-border); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 6px; }
 .sv-live-title { font-size: 1.15rem; font-weight: 800; color: var(--sv-text-main); }
 .sv-live-when { font-weight: 700; color: var(--sv-text-main); }
