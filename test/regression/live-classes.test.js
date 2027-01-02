@@ -198,9 +198,9 @@ describe('Live class cards', () => {
     const { renderLiveRecordings, LIVE_CLASSES_DEFAULT } = loadApp();
     const html = renderLiveRecordings(LIVE_CLASSES_DEFAULT);
     expect(html).toContain('href="https://speakshona.com/shonaverse/course/replays-jumpstart/lessons"');
-    expect(html).toContain('Adults recordings');
+    expect(html).toContain('Class Replays');
     expect(html).not.toContain('Kids');
-    expect(renderLiveRecordings([Object.assign({}, LIVE_CLASSES_DEFAULT[0], { recordings_url: '' })])).toContain('Adults recordings · coming soon');
+    expect(renderLiveRecordings([Object.assign({}, LIVE_CLASSES_DEFAULT[0], { recordings_url: '' })])).toContain('Class Replays · coming soon');
   });
 });
 

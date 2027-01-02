@@ -1395,7 +1395,7 @@
     const adults = rows.find((r) => r.id === 'adults');
     return '<div class="sv-live-rec"><div><div class="sv-live-rec-title">Recordings</div>'
       + '<div class="sv-live-blurb">Watch any class you missed, as often as you like.</div></div>'
-      + '<div class="sv-live-rec-btns">' + btn(adults, 'Adults recordings') + '</div></div>';
+      + '<div class="sv-live-rec-btns">' + btn(adults, 'Class Replays') + '</div></div>';
   }
 
   // The "Times shown in" picker is built once and left alone, so the 30-second refresh of the cards
